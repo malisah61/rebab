@@ -20,7 +20,7 @@
   };
   const liste = () => {
     const q = Ogren.duz(ara.q), l = Ogren.kitap().eser.filter(e => tur[ara.tur](e) && (!ara.mk || e.mk === ara.mk) && (!q || Ogren.duz(e.ad + e.best).includes(q))).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
-    $('#kl').innerHTML = l.length ? l.slice(0, 200).map(satir).join('') : `<p class="st sol">Bu aramaya uyan eser yok.${ara.tur !== 'hepsi' ? ' "Hepsi"ni seçip yeniden bak.' : ''}</p>`;
+    $('#kl').innerHTML = l.length ? l.slice(0, 200).map(satir).join('') + (l.length > 200 ? `<p class="st sol">${l.length} eserin ilk 200’ü. Ötekiler için ara ya da makam seç.</p>` : '') : `<p class="st sol">Bu aramaya uyan eser yok.${ara.tur !== 'hepsi' ? ' "Hepsi"ni seçip yeniden bak.' : ''}</p>`;
   };
   const satir = (e, ek) => `<button data-is="kitAc" data-no="${e.no}"><b>${k(e.ad)}</b><small>${k(typeof ek === 'string' ? ek : kunye(e))}</small></button>`;
   IS.kitTur = b => { ara.tur = b.dataset.v; U.ciz(); };
