@@ -1,0 +1,3 @@
+gelen paket {'alg': '0x103', 'kimlik': ['0x7109871a', '0x504b4453', '0x42726577'], 'sertifika': '47b968e01dd2215c571c55f2e71f4e408be81c756bf570e5f29f0ce4b9567905'}
+yeni paket {'alg': '0x103', 'kimlik': ['0x7109871a', '0x42726577'], 'sertifika': '47b968e01dd2215c571c55f2e71f4e408be81c756bf570e5f29f0ce4b9567905'}
+3322589 bayt 42 dosya

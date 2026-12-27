@@ -1,0 +1,5 @@
+EKRAN ozel_acilis | 
+dokun Rebabı dinle None
+SES []
+dokun Ayarlar (1004, 222)
+EKRAN ozel_ayar | Rebabî / Ayarlar / Kapat / Rebabını nasıl çalıyorsun / Ezgi tek telde / Üç tel de ezgide / 1. tel (ezgi) yegâh / 2. tel (dem) kaba dügâh / 3. tel (dem) kaba yegâh / Akort Mansûr / Tel boyu / Azalt / 33,0 cm / Artır / Üst eşikten alt eşiğe kadar ölç. Parmak yerleri santimetre olarak buna göre hesaplanır. / Notaları çalan rebap / Hazır rebap / Benim rebabım / Kaydından 38 ses alındı. Yeni bir kayıt eskisinin yerine geçer. / Rebabımı kaydet / Kayıttan al / Dergâh yankısı / Açık / Kapalı / Görünüm / Telefona göre / Gündüz / Gece / Hakkında / Bütün hesap telefonunda yapılır, ses dosyaların hiçbir yere gönderilmez. / Makam tahmini, Barselona Pompeu Fabra Üniversitesi Müzik Teknolojisi Grubu'nun OTMM Makam Recognition Dataset (Karakurt, Şentürk, Serra 2016) ve SymbTr (Karaosmanoğlu 2012) veri setlerinden öğrenildi. Hazır eserler ve güfteye ezgi kurma da SymbTr notalarına dayanır. Lisansları CC 
