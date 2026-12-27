@@ -1,0 +1,2 @@
+<resources><style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+<item name="android:statusBarColor">#dce7de</item><item name="android:navigationBarColor">#dce7de</item><item name="android:windowLightStatusBar">true</item><item name="android:windowBackground">@color/kagit</item></style><color name="kagit">#dce7de</color></resources>
