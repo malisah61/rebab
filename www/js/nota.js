@@ -55,12 +55,13 @@
     // yerel seviyeye göre güven
     const db = new Float32Array(T), gs = Array.from(guc).filter(x => x > 0).sort((x, y) => x - y), ref = gs[Math.floor(gs.length * .8)] || 1; for (let t = 0; t < T; t++) db[t] = 20 * Math.log10(guc[t] / ref + 1e-4);
     // Viterbi: S basamak + sus
-    const mal = new Float64Array(S + 1), geri = new Int16Array(T * (S + 1)), g = o.gecis * o.sade;
+    const yu = o.yuru ? o.yuru(mk, mer) : null, on = new Float64Array(S + 1), mal = new Float64Array(S + 1), geri = new Int16Array(T * (S + 1)), g = o.gecis * o.sade;
     for (let t = 0; t < T; t++) {
       let eb = Infinity, kim = 0; for (let s = 0; s <= S; s++) if (mal[s] < eb) { eb = mal[s]; kim = s; }
       const ses = isFinite(kom[t]), w = ses ? Math.max(.25, Math.min(1, 1 + (db[t] + 8) / 24)) : 1, i0 = t * (S + 1);
+      if (yu) on.set(mal);
       for (let s = 0; s <= S; s++) {
-        const gc = eb + (s === S || kim === S ? g * .6 : g); let m = mal[s], q = s; if (gc < m) { m = gc; q = kim; }
+        let m = mal[s], q = s; if (yu && s < S) { for (let z = 0; z <= S; z++) { if (z === s) continue; const c = on[z] + (z === S ? g * .6 : g + yu[z * S + s]); if (c < m) { m = c; q = z; } } } else { const gc = eb + (s === S || kim === S ? g * .6 : g); if (gc < m) { m = gc; q = kim; } }
         let e; if (s === S) e = ses ? o.tavan * .75 * w : 0; else if (!ses) e = o.bosluk; else { const d = (kom[t] - mer[s].yer) / o.sigma; e = Math.min(o.tavan, d * d + mer[s].bedel * .9) * w; }
         mal[s] = m + e; geri[i0 + s] = q;
       }
@@ -163,7 +164,7 @@
     ['nimsofyan', 'Nim Sofyan', 2, 4, [1, 1], 'd1 t1'], ['semai', 'Semâî', 3, 4, [1, 1, 1], 'd1 t1 t1'], ['sofyan', 'Sofyan', 4, 4, [1, 1, 1, 1], 'd2 t1 t1'],
     ['turkaksagi', 'Türk Aksağı', 5, 8, [2, 3], 'd2 t2 t1'], ['yuruksemai', 'Yürük Semâî', 6, 8, [3, 3], 'd1 t1 t1 d1 t2'], ['yuruksemai4', 'Ağır (6/4) Semâî', 6, 4, [1, 1, 1, 1, 1, 1], 'd1 t1 t1 d1 t2'],
     ['devrihindi', 'Devr-i Hindî', 7, 8, [3, 2, 2], 'd1 t2 d2 t2'], ['devrituran', 'Devr-i Tûran', 7, 8, [2, 2, 3], 'd2 t2 t3'], ['duyek', 'Düyek', 8, 8, [2, 2, 2, 2], 'd1 t2 t1 d2 t2'], ['musemmen', 'Müsemmen', 8, 8, [3, 2, 3], 'd3 t2 t3'],
-    ['aksak', 'Aksak', 9, 8, [2, 2, 2, 3], 'd2 t2 d2 t2 t1'], ['evfer', 'Evfer', 9, 8, [2, 2, 2, 3], ''], ['aksaksemai', 'Aksak Semâî', 10, 8, [3, 2, 2, 3], 'd2 t1 t2 d2 t2 t1'], ['curcuna', 'Curcuna', 10, 16, [3, 2, 2, 3], 'd2 t1 t2 d2 t2 t1'],
+    ['aksak', 'Aksak', 9, 8, [2, 2, 2, 3], 'd2 t2 d2 t2 t1'], ['evfer', 'Evfer', 9, 8, [2, 2, 2, 3], ''], ['agiraksak', 'Ağır Aksak', 9, 4, [2, 2, 2, 3], 'd2 t2 d2 t2 t1'], ['agirduyek', 'Ağır Düyek', 8, 4, [2, 2, 2, 2], 'd1 t2 t1 d2 t2'], ['aksaksemai', 'Aksak Semâî', 10, 8, [3, 2, 2, 3], 'd2 t1 t2 d2 t2 t1'], ['curcuna', 'Curcuna', 10, 16, [3, 2, 2, 3], 'd2 t1 t2 d2 t2 t1'],
     ['frenkcin', 'Frenkçin', 12, 4, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], ''], ['nimevsat', 'Nim Evsat', 13, 8, [3, 2, 2, 2, 2, 2], ''], ['devrirevan', 'Devr-i Revân', 14, 8, [3, 2, 2, 3, 2, 2], ''], ['cifteduyek', 'Çifte Düyek', 16, 4, Array(16).fill(1), ''],
     ['evsat', 'Evsat', 26, 8, Array(13).fill(2), ''], ['devrikebir', 'Devr-i Kebîr', 28, 4, Array(28).fill(1), ''], ['muhammes', 'Muhammes', 32, 4, Array(32).fill(1), ''], ['serbest', 'Usulsüz (serbest)', 0, 4, [1], '']
   ].map(u => ({ id: u[0], ad: u[1], n: u[2], p: u[3], bol: u[4], darp: u[5].split(' ').filter(Boolean).map(x => [+x.slice(1), x[0]]) }));

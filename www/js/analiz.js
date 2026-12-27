@@ -1,7 +1,7 @@
 /* Çözümleme akışı: perde çizgisi → karar ve makam → notalar → vuruş → ölçü. */
 (function (kok) {
   'use strict';
-  const M = kok.Makam || require('./makam.js'), N = kok.Nota || require('./nota.js');
+  const M = kok.Makam || require('./makam.js'), N = kok.Nota || require('./nota.js'), O = kok.Ogren || (typeof require !== 'undefined' ? require('./ogren.js') : null);
 
   /** ayar: { makam, kararHz, birim, ceyrek, usul, baslar, sade } — verilmeyenler tahmin edilir. */
   function coz(f0, guc, vurus, adim, ayar) {
@@ -11,7 +11,7 @@
     let sec = ad[0], mk = M.by[ayar.makam];
     if (mk) { const a = th.kararIcin(mk.id); sec = { id: mk.id, kararHz: ayar.kararHz ? sec.kararHz : a.kararHz, puan: a.puan }; } else mk = M.by[sec.id];
     // iki makamın dizisi aynıysa (uşşak–beyâtî gibi) ayırt eden seyirdir; güven düşük gösterilir
-    const kararHz = sec.kararHz, r = N.bol(f0, guc, adim, kararHz, mk, { kayma, sade: ayar.sade === undefined ? 1 : [1.35, 1, .7][ayar.sade] });
+    const kararHz = sec.kararHz, r = N.bol(f0, guc, adim, kararHz, mk, { kayma, yuru: O && ((m, b) => O.yuru(m, b, 4)), sade: ayar.sade === undefined ? 1 : [1.35, 1, .7][ayar.sade] });
     if (!r.notalar.length) return { bos: true };
     const bb = N.birimBul(r.notalar, vurus, adim), birim = ayar.birim || bb.birim, iz = N.izgara(r.notalar, vurus, adim, birim, 60); const sade = ayar.sade === undefined ? 1 : ayar.sade, ceyrek = ayar.ceyrek || (birim < .3 ? 4 : 2); let no = N.oturt(r.notalar, iz, sade === 2 || (sade === 1 && birim >= .3));
     no = N.carpmalar(no, sade);

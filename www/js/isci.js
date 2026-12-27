@@ -12,7 +12,8 @@
     analiz(v) { return [g.Analiz.coz(v.f0, v.guc, v.vurus, v.adim, v.ayar)]; },
     /** Rebabın gerçek sesleri: { no, b } saklanır, sentezde adıyla anılır. */
     banka(v) { for (const k in bankalar) delete bankalar[k]; if (v.b) bankalar[v.no] = v.b; return [true]; },
-    bankaKur(v) { return [g.Ornek.hazirla(v.L, v.sr, v.o)]; },
+    /** Bir rebap kaydından ses bankası dosyası kurar. */
+    bankaKur(v) { const b = g.Ornek.hazirla(v.L, v.sr, v.o); if (!b) return [null]; const hz = b.ses.map(s => s.hz), d = g.Ornek.yaz(b, 'Benim rebabım'); return [{ dosya: d, adet: hz.length, alt: Math.min(...hz), ust: Math.max(...hz), perde: new Set(hz.map(x => Math.round(Math.log2(x) * 12))).size }, [d]]; },
     sentez(v, ilerle) {
       const bk = bankalar[v.ses.banka] || null, d = v.nagme ? g.Rebap.nagme(v.nagme.f0, v.nagme.guc, v.nagme.adim, v.nagme.oran) : g.Rebap.denetim(v.notalar, v.sure, Object.assign({ titre: bk ? 0 : 1 }, v.ayar));
       const r = g.Rebap.cal(d, Object.assign({}, v.ses, { banka: bk }), ilerle), w = g.Rebap.wav(r.L, r.R, r.sr); return [w, [w]];

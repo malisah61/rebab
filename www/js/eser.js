@@ -29,14 +29,14 @@
   U.EKRAN.eser = () => {
     const e = U.eser, c = e.c, u = Nota.usulBul(c.usul); if (!U.cl) { U.cl = new Calici(olay); U.cl.kar = .5; } if (!U.kayitBlob) U.cl.kar = 1;
     app.innerHTML = `<header class="bas"><button class="ik" data-is="eserGeri" aria-label="Geri">${ik('geri')}</button><h1 class="ad">${k(e.ad)}</h1><button class="ik" data-is="paylasAc" aria-label="Paylaş">${ik('paylas')}</button><button class="ik" data-is="eserAyar" aria-label="Eser ayarları">${ik('cark')}</button></header>
-      <div class="kunye">${kunye()}</div>${e.yazi ? `<div class="ikili" style="margin-top:12px">${e.yazi.tur === 'gufte' ? `<button class="b kk" data-is="baskaEzgi">Başka ezgi dene</button><button class="b kk" data-is="yazDuzenle">${ik('kalem')}Sözleri düzenle</button>` : `<button class="b kk" data-is="yazDuzenle" style="grid-column:1/-1">${ik('kalem')}Notayı düzenle</button>`}</div>` : ''}
+      <div class="kunye">${kunye()}</div>${e.yazi && e.yazi.tur !== 'kitap' ? `<div class="ikili" style="margin-top:12px">${e.yazi.tur === 'gufte' ? `<button class="b kk" data-is="baskaEzgi">Başka ezgi dene</button><button class="b kk" data-is="yazDuzenle">${ik('kalem')}Sözleri düzenle</button>` : `<button class="b kk" data-is="yazDuzenle" style="grid-column:1/-1">${ik('kalem')}Notayı düzenle</button>`}</div>` : ''}
       <div class="gor" role="tablist"><button role="tab" data-is="gorunum" data-g="nota">Nota</button><button role="tab" data-is="gorunum" data-g="cizgi">Perde çizgisi</button><span class="bilgi" role="status"></span></div>
-      <div class="yaprak" id="yaprak"></div>
+      <div class="yaprak" id="yaprak"></div><div id="benzer"></div>
       <div class="calgi"><div class="tellik" id="tellik"></div><input type="range" id="yer" min="0" max="${e.sure.toFixed(1)}" step="0.1" value="${U.cl.konum}" aria-label="Eserdeki yer">
       <div class="tus"><button data-is="hizDegis" aria-label="Hız"><span id="hz">%${Math.round(U.cl.hizi * 100)}</span></button><button data-is="dongu" aria-label="Bölümü döngüye al" aria-pressed="${!!U.cl.don}">${ik('dongu')}</button><button class="cal" data-is="oynat" aria-label="Çal">${ik('cal')}</button><button data-is="basaSar" aria-label="Başa dön">${ik('bas')}</button><button data-is="birlikte" aria-label="Birlikte çal: rebabını dinle" aria-pressed="false">${ik('mik')}</button></div>
       <label class="karis"${U.kayitBlob ? '' : ' hidden'}><span>Kayıt</span><input type="range" id="kar" min="0" max="100" value="${U.cl.kar * 100}" aria-label="Kayıt ile rebap arasındaki denge"${U.kayitBlob ? '' : ' disabled'}><span>Rebap</span></label></div>`;
     $('#yer').oninput = x => U.cl.git(+x.target.value); $('#kar').oninput = async x => { const m = x.target.value / 100; if (m > .03 && !U.cl.ur && U.cl.oynuyor) { U.cl.karisim(m); await rebapHazir(); } U.cl.karisim(m); }; for (const r of app.querySelectorAll('input[type=range]')) r.dispatchEvent(new Event('input', { bubbles: true }));
-    U.gorunum = U.gorunum || 'nota'; telCiz(); gorunumCiz(); durum(''); U.sonNota = -2; olay('zaman', U.cl.konum);
+    U.gorunum = U.gorunum || 'nota'; telCiz(); gorunumCiz(); durum(''); U.sonNota = -2; olay('zaman', U.cl.konum); U.benzerCiz();
   };
   const e2 = () => !!U.eser.yazi;
   const kunye = () => { const c = U.eser.c, u = Nota.usulBul(c.usul), h = e2() ? { ahenk: M.AHENK[U.ayar.ahenk] } : M.ahenkBul(c.rast), ok = '<svg viewBox="0 0 12 12" fill="none" stroke-width="2" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>'; return [['makamAc', 'Makamı', k(mk().ad)], ['usulAc', 'Usulü', c.usul === 'serbest' ? 'Serbest' : `${u.ad} <small>${u.n}/${u.p}</small>`], ['kararAc', 'Kararı', `${M.perdeAdi(mk().karar.koma)} <small>${Math.round(c.kararHz)} Hz</small>`], ['ahenkAc', 'Ahengi', k(h.ahenk.ad)]].map(x => `<button data-is="${x[0]}"><i>${x[1]}</i><b>${x[2]}</b>${ok}</button>`).join(''); };
@@ -107,6 +107,7 @@
   // ---- yeniden çözme ----
   U.tazele = async (dg, soru) => {
     const e = U.eser; if (e.elle && !soru) { U.ac(U.bas2('Düzeltmelerin silinecek') + '<p>Notalar yeniden çıkarılacağı için elle yaptığın düzeltmeler kaybolur.</p><div class="ikili"><button class="b" data-is="kapat">Vazgeç</button><button class="b ana" data-is="tazeleOnay">Yeniden çıkar</button></div>'); U.bekleyen = dg; return; }
+    if (e.yazi && e.yazi.tur === 'kitap') { U.kapat(); return U.bildir('Hazır eserin makamı ve usulü değişmez'); }
     if (e.yazi) { U.kapat(); U.cl.dur(); if (dg.makam) e.yazi.makam = dg.makam; if (dg.usul) e.yazi.usul = dg.usul; U.yazidanKur(e.yazi, e); return degisti(); }
     U.kapat(); U.cl.dur(); Object.assign(e.ayar, dg); for (const a in e.ayar) if (e.ayar[a] === null) delete e.ayar[a]; durum('Notalar çıkarılıyor'); const c = await U.is('analiz', { f0: e.f0, guc: e.guc, vurus: e.vurus, adim: e.adim, ayar: e.ayar }); durum(''); if (c.bos) return U.bildir('Bu ayarla nota çıkmadı'); e.c = c; e.elle = false; degisti();
   };

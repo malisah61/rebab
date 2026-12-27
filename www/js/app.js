@@ -20,7 +20,7 @@
     tema() { const t = U.ayar.tema, gece = t === 'gece' || (t === 'oto' && matchMedia('(prefers-color-scheme:dark)').matches); document.documentElement.dataset.tema = gece ? 'gece' : 'gunduz'; const m = $('meta[name=theme-color]'); m.content = gece ? '#10211d' : '#dce7de'; if (g.Android && g.Android.cubuk) g.Android.cubuk(m.content, !gece); },
     // ---- arka plan işçisi ----
     async isci() {
-      if (U._isci) return U._isci; const ad = ['ezgi', 'makam', 'makam-model', 'nota', 'analiz', 'ornek', 'rebap', 'kaydir', 'isci'], ks = await Promise.all(ad.map(a => fetch('js/' + a + '.js').then(r => r.text())));
+      if (U._isci) return U._isci; const ad = ['ezgi', 'makam', 'makam-model', 'ezgiler', 'ogren', 'nota', 'analiz', 'ornek', 'rebap', 'kaydir', 'isci'], ks = await Promise.all(ad.map(a => fetch('js/' + a + '.js').then(r => r.text())));
       const w = new Worker(URL.createObjectURL(new Blob([ks.join('\n;\n')], { type: 'text/javascript' }))); w.bek = new Map(); w.no = 0;
       w.onmessage = e => { const { no, ilerle, sonuc, hata } = e.data, b = w.bek.get(no); if (!b) return; if (ilerle !== undefined) { b.ilerle && b.ilerle(ilerle); return; } w.bek.delete(no); hata ? b.red(new Error(hata)) : b.ok(sonuc); };
       w.onerror = e => { for (const b of w.bek.values()) b.red(new Error(e.message || 'işçi')); w.bek.clear(); U._isci = null; }; return U._isci = w;
@@ -51,7 +51,7 @@
     bankaNo() { const a = U.ayar; return a.tiniSec === 'ben' && a.tini && a.tini.sesler ? 'ben' + a.tini.no : 'kayit'; },
     /** Çalınacak rebabın ses bankası: uygulamayla gelen kayıt ya da kullanıcının kendi rebabı. */
     async banka() {
-      const no = U.bankaNo(); if (!U._bk || U._bk.no !== no) { let b = null; try { b = no === 'kayit' ? await fetch('ses/rebap.bin').then(r => r.ok ? r.arrayBuffer() : null).then(x => x && Ornek.oku(x)) : await Depo.ses('rebabim'); } catch (e) { } if (!b && no !== 'kayit') { U.ayar.tiniSec = 'kayit'; U.ayarYaz(); return U.banka(); } U._bk = { no, b }; }
+      const no = U.bankaNo(); if (!U._bk || U._bk.no !== no) { let b = null; try { b = no === 'kayit' ? await fetch('ses/rebap.bin').then(r => r.ok ? r.arrayBuffer() : null).then(x => x && Ornek.oku(x)) : await Depo.ses('rebabim').then(x => x && (x.ses ? x : Ornek.oku(x))); } catch (e) { } if (!b && no !== 'kayit') { U.ayar.tiniSec = 'kayit'; U.ayarYaz(); return U.banka(); } U._bk = { no, b }; }
       return U._bk;
     },
     async bankaVer() { const k = await U.banka(), w = await U.isci(); if (w.banka !== k.no) { w.banka = k.no; await U.is('banka', { no: k.no, b: k.b }); } return k.no; },
@@ -73,7 +73,7 @@
   U.EKRAN.eserler = async () => {
     const l = (await Depo.hepsi()).sort((a, b) => b.tarih - a.tarih); if (U.ekran !== 'eserler') return;
     app.innerHTML = `<header class="bas"><h1>Rebabî</h1><button class="ik" data-is="ayarlar" aria-label="Ayarlar">${ik('cark')}</button></header>
-      <section class="giris"><p>${l.length ? '' : 'Bir ilâhî ya da şarkı seç. Notasını, makamını ve kararını çıkarır, sana rebap sesiyle çalar.'}</p><div class="ikili"><button class="b ana" data-is="dosyaSec">${ik('dosya')}Şarkı seç</button><button class="b" data-is="kayitAc">${ik('mik')}Sesi kaydet</button><button class="b" data-is="yazAc" style="grid-column:1/-1">${ik('kalem')}Yazarak ekle: nota ya da güfte</button></div></section>
+      <section class="giris"><p>${l.length ? '' : 'Bir ilâhî ya da şarkı seç. Notasını, makamını ve kararını çıkarır, sana rebap sesiyle çalar.'}</p><div class="ikili"><button class="b ana" data-is="dosyaSec">${ik('dosya')}Şarkı seç</button><button class="b" data-is="kayitAc">${ik('mik')}Sesi kaydet</button><button class="b" data-is="yazAc">${ik('kalem')}Yazarak ekle</button><button class="b" data-is="kitaplik">${ik('defter')}Hazır eserler</button></div></section>
       ${l.length ? `<ul class="eserler">${l.map(e => `<li><button data-is="eserAc" data-id="${e.id}"><b>${k(e.ad)}</b><span>${e.c && !e.c.bos ? k(M.by[e.c.makam].ad) + ', ' : ''}${dk(e.sure)}</span><svg class="t" viewBox="0 0 104 44" preserveAspectRatio="none" aria-hidden="true">${e.iz ? demet(e.iz) : ''}</svg></button></li>`).join('')}</ul>` : tanit()}
       ${Depo.kalici ? '' : '<p class="not">Bu tarayıcı kalıcı kayda izin vermiyor. Uygulamayı kapatınca eserler silinir.</p>'}`;
   };

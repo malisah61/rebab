@@ -1,7 +1,7 @@
 /* Yazıdan nota: yazılmış nota adlarını okur ya da güfteye verilen makamda ezgi kurar. */
 (function (kok) {
   'use strict';
-  const M = kok.Makam || (typeof require !== 'undefined' ? require('./makam.js') : null);
+  const M = kok.Makam || (typeof require !== 'undefined' ? require('./makam.js') : null), Ogren = kok.Ogren || (typeof require !== 'undefined' ? require('./ogren.js') : null);
   const UNLU = /[aeıioöuüâîûêô]/i, duz = s => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[’`´]/g, "'");
   const sans = t => { let a = (t * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -42,9 +42,9 @@
     for (let i = 1; i < S; i++) for (let j = lo; j <= hi; j++) { const y = yer(i, j); for (let q = lo; q <= hi; q++) { const f = Math.abs(j - q), uz = rt.yer[i] - rt.yer[i - 1] >= 3; let c = C[i - 1][q - lo] + y + [.45, 0, .6, uz ? .9 : 1.4, uz ? 1.3 : 2.2][Math.min(4, f)] + (f > 4 ? 3 : 0); if (i === S - 1 && f === 1) c -= .6; if (c < C[i][j - lo]) { C[i][j - lo] = c; Gr[i][j - lo] = q; } } }
     const s = new Array(S); let j = z; if (S === 1) return [z]; for (let i = S - 1; i >= 0; i--) { s[i] = j; j = Gr[i][j - lo]; } return s;
   }
-  /** Güfte → notalar [{ b, u, p: perde, hece }]. Aynı tohum aynı ezgiyi verir. */
+  /** Güfte → notalar [{ b, u, p: perde, hece }]. Önce var olan eserlerden öğrenilenle kurulur; o usulde örnek yoksa makam kurallarıyla. Aynı tohum aynı ezgiyi verir. */
   function besteKur(metin, mk, usul, tohum) {
-    const k = gufteOku(metin); if (!k.length) return null; const r = sans(tohum || 1), kt = k[0].slice(0, 8), u = usul.n ? usul : { n: 4, p: 4, bol: [1, 1, 1, 1] }, B = u.n * 8 / u.p, pl = plan(mk, kt.length), ks = new Map(), no = [], ez = []; let b0 = 0;
+    const k = gufteOku(metin); if (!k.length) return null; const r = sans(tohum || 1), kt = k[0].slice(0, 8), oteki = k.slice(1).map(q => q.map(m => m.metin)).concat(k[0].length > 8 ? [k[0].slice(8).map(m => m.metin)] : []), og = Ogren && usul.n && Ogren.kur(kt, mk, usul, tohum || 1); if (og) return { notalar: og.notalar, oteki, ornek: og.ornek }; const u = usul.n ? usul : { n: 4, p: 4, bol: [1, 1, 1, 1] }, B = u.n * 8 / u.p, pl = plan(mk, kt.length), ks = new Map(), no = [], ez = []; let b0 = 0;
     kt.forEach((m, i) => {
       const S = m.hece.length, an = S; let rt = ks.get(an); if (!rt) { rt = ritimKur(m.hece, u, r); ks.set(an, rt); } let e = ezgiKur(pl, rt, S, pl.satir[i], B, r);
       const es = ez.findIndex((x, j) => j < i && x.S === S && x.z === pl.satir[i][2] && i - j >= 2); if (es >= 0) { const y = Math.ceil(S / 2), o = ez[es].e; if (Math.abs(o[y] - e[y - 1]) <= 2) e = e.slice(0, y).concat(o.slice(y)); } ez.push({ S, z: pl.satir[i][2], e });
@@ -57,7 +57,7 @@
         else no.push({ b: b0 + p, u: uz, p: pd, hece: hc });
       }); b0 += rt.top;
     });
-    return { notalar: no, oteki: k.slice(1).map(q => q.map(m => m.metin)).concat(k[0].length > 8 ? [k[0].slice(8).map(m => m.metin)] : []) };
+    return { notalar: no, oteki };
   }
 
   // ---- yazılmış nota ----
