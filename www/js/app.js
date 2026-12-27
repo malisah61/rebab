@@ -10,7 +10,7 @@
   };
   const ik = (a, c) => `<svg class="i${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${IK[a]}</svg>`;
   const say = (v, b) => v.toFixed(b === undefined ? 1 : b).replace('.', ','), dk = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  const VARS = { duzen: 'tek', teller: { tek: [-22, -44, -75], uc: [31, 9, -22] }, ahenk: 5, ince: 0, oktav: 0, telBoyu: 33, yazi: 'nota', sp: 7.4, tema: 'oto', yanki: true, tini: null, tiniSec: 'uyg', uslup: 'nota', tel: true };
+  const VARS = { duzen: 'tek', teller: { tek: [-22, -44, -75], uc: [31, 9, -22] }, ahenk: 5, ince: 0, oktav: 0, telBoyu: 33, yazi: 'nota', sp: 7.4, tema: 'oto', yanki: true, tini: null, tiniSec: 'kayit', uslup: 'nota', tel: true };
 
   const U = g.Uyg = {
     $, app, kagit, ik, say, dk, k, IS: {}, ekran: 'eserler', eser: null, ayar: Depo.ayar(VARS), IK,
@@ -20,7 +20,7 @@
     tema() { const t = U.ayar.tema, gece = t === 'gece' || (t === 'oto' && matchMedia('(prefers-color-scheme:dark)').matches); document.documentElement.dataset.tema = gece ? 'gece' : 'gunduz'; const m = $('meta[name=theme-color]'); m.content = gece ? '#10211d' : '#dce7de'; if (g.Android && g.Android.cubuk) g.Android.cubuk(m.content, !gece); },
     // ---- arka plan işçisi ----
     async isci() {
-      if (U._isci) return U._isci; const ad = ['ezgi', 'makam', 'makam-model', 'nota', 'analiz', 'rebap', 'kaydir', 'isci'], ks = await Promise.all(ad.map(a => fetch('js/' + a + '.js').then(r => r.text())));
+      if (U._isci) return U._isci; const ad = ['ezgi', 'makam', 'makam-model', 'nota', 'analiz', 'ornek', 'rebap', 'kaydir', 'isci'], ks = await Promise.all(ad.map(a => fetch('js/' + a + '.js').then(r => r.text())));
       const w = new Worker(URL.createObjectURL(new Blob([ks.join('\n;\n')], { type: 'text/javascript' }))); w.bek = new Map(); w.no = 0;
       w.onmessage = e => { const { no, ilerle, sonuc, hata } = e.data, b = w.bek.get(no); if (!b) return; if (ilerle !== undefined) { b.ilerle && b.ilerle(ilerle); return; } w.bek.delete(no); hata ? b.red(new Error(hata)) : b.ok(sonuc); };
       w.onerror = e => { for (const b of w.bek.values()) b.red(new Error(e.message || 'işçi')); w.bek.clear(); U._isci = null; }; return U._isci = w;
@@ -47,9 +47,17 @@
       p.push(`<g class="py" hidden><circle class="parmak" r="6.500"/><text class="py" y="${tek ? 23 : 0}"></text></g>`); return { svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Rebabın telleri ve parmak yerleri">${p.join('')}</svg>`.replace(' preserveAspectRatio="none"', ''), X, y, tek };
     },
     telGoster(kap, sv, koma) { const e = kap.querySelector('g.py'); if (!e) return; if (koma === null) { e.setAttribute('hidden', ''); return; } const r = U.telYeri(koma); if (r.alti) { e.setAttribute('hidden', ''); return; } e.removeAttribute('hidden'); const o = Math.min(.655, r.oran); e.setAttribute('transform', `translate(${sv.X(o).toFixed(1)} ${sv.y(r.tel)})`); const t = e.querySelector('text'), s = r.oran < .004 ? 'boş' : say(r.oran * U.ayar.telBoyu) + ' cm'; if (sv.tek && t.textContent !== s) t.textContent = s; },
-    sesAyar(rast, mk) { const a = U.ayar, t = a.tiniSec === 'ben' && a.tini ? a.tini : null, f = kk => rast * Math.pow(2, kk / 53), dem = mk ? [mk.karar.koma, mk.guclu.koma].map(x => { let y = x; while (f(y) > 260) y -= 53; while (f(y) < 70) y += 53; return f(y); }) : []; return { tini: t, teller: dem, yanki: a.yanki ? .24 : 0 }; },
+    // ---- rebabın gerçek sesi ----
+    bankaNo() { const a = U.ayar; return a.tiniSec === 'ben' && a.tini && a.tini.sesler ? 'ben' + a.tini.no : 'kayit'; },
+    /** Çalınacak rebabın ses bankası: uygulamayla gelen kayıt ya da kullanıcının kendi rebabı. */
+    async banka() {
+      const no = U.bankaNo(); if (!U._bk || U._bk.no !== no) { let b = null; try { b = no === 'kayit' ? await fetch('ses/rebap.bin').then(r => r.ok ? r.arrayBuffer() : null).then(x => x && Ornek.oku(x)) : await Depo.ses('rebabim'); } catch (e) { } if (!b && no !== 'kayit') { U.ayar.tiniSec = 'kayit'; U.ayarYaz(); return U.banka(); } U._bk = { no, b }; }
+      return U._bk;
+    },
+    async bankaVer() { const k = await U.banka(), w = await U.isci(); if (w.banka !== k.no) { w.banka = k.no; await U.is('banka', { no: k.no, b: k.b }); } return k.no; },
+    sesAyar(rast, mk) { const f = kk => rast * Math.pow(2, kk / 53), dem = mk ? [mk.karar.koma, mk.guclu.koma].map(x => { let y = x; while (f(y) > 260) y -= 53; while (f(y) < 70) y += 53; return f(y); }) : []; return { teller: dem, yanki: U.ayar.yanki ? .2 : 0 }; },
     /** Kısa nağme çalar: [{t,d,hz,bag}] */
-    async kisaCal(notalar, ses, tekrar) { let s = 0; for (const n of notalar) s = Math.max(s, n.t + n.d); const d = Rebap.denetim(notalar, s), o = Object.assign({}, ses); if (o.tini) { o.kazanc = Rebap.tiniKazanc(o.tini); o.gurultu = o.tini.gurultu; } const r = Rebap.cal(d, o); return KisaSes.cal(r.L, r.R, r.sr, tekrar); }
+    async kisaCal(notalar, ses, tekrar) { const { b } = await U.banka(); let s = 0; for (const n of notalar) s = Math.max(s, n.t + n.d); const r = Rebap.cal(Rebap.denetim(notalar, s, { titre: b ? 0 : 1 }), Object.assign({ banka: b }, ses)); return KisaSes.cal(r.L, r.R, r.sr, tekrar); }
   };
   U.IS.git = b => U.git(b.dataset.e); U.IS.kapat = () => U.kapat(); U.IS.ayarlar = () => U.ayarlarAc();
 
@@ -74,7 +82,7 @@
     const br = .4, n = nagme(ORN, br, 293.665 / 2); await U.kisaCal(n, U.sesAyar(293.665 / 2, M.by.ussak)); const c = $('.tanit circle'), T = 32 * br; if (!c) return; c.removeAttribute('hidden');
     const dn = () => { const t = KisaSes.zaman() - .15 - .02, c2 = $('.tanit circle'); if (!c2 || t > T || !KisaSes.zaman()) { c2 && c2.setAttribute('hidden', ''); return; } const b = Math.max(0, t / br), i = ORN.findIndex((o, j) => b < o[0] + o[1] || j === ORN.length - 1); c2.setAttribute('cx', b / 32 * 300); c2.setAttribute('cy', 116 - ORN[i][2] / 40 * 100); requestAnimationFrame(dn); }; dn();
   };
-  U.IS.ornekAc = async () => { const br = .4, rast = 293.665 / 2, n = nagme(ORN2, br, rast), d = Rebap.denetim(n, 64 * br + .3), r = Rebap.cal(d, U.sesAyar(rast, M.by.ussak)); KisaSes.sus(); await U.coz(new Blob([Rebap.wav(r.L, r.R, r.sr)], { type: 'audio/wav' }), 'Uşşak nağme (örnek)'); };
+  U.IS.ornekAc = async () => { const { b } = await U.banka(), br = .4, rast = 293.665 / 2, n = nagme(ORN2, br, rast), d = Rebap.denetim(n, 64 * br + .3, { titre: b ? 0 : 1 }), r = Rebap.cal(d, Object.assign({ banka: b }, U.sesAyar(rast, M.by.ussak))); KisaSes.sus(); await U.coz(new Blob([Rebap.wav(r.L, r.R, r.sr)], { type: 'audio/wav' }), 'Uşşak nağme (örnek)'); };
 
   // ---- Yeni eser ----
   const dosya = $('#dosya');

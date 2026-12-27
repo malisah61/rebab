@@ -1,8 +1,8 @@
-/* Rebap sesi: at kılı tele sürtünen yay + deri göğüslü hindistan cevizi gövde.
-   Kaynak (yapış-kay hareketi) → gövde süzgeci → boş tellerin titreşimi → dergâh yankısı. */
+/* Rebabı çaldırma: notalardan perde ve yay eğrileri → rebap sesi → boş tellerin titreşimi → dergâh yankısı.
+   Ses, gerçek rebap kaydından gelir (ornek.js). Kayıt yüklenemezse at kılı yay ve deri göğüs hesapla taklit edilir. */
 (function (kok) {
   'use strict';
-  const Ezgi = kok.Ezgi || (typeof require !== 'undefined' ? require('./ezgi.js') : null);
+  const Ezgi = kok.Ezgi || (typeof require !== 'undefined' ? require('./ezgi.js') : null), Ornek = kok.Ornek || (typeof require !== 'undefined' ? require('./ornek.js') : null);
   const SR = 32000, KH = 200;     // ses örnekleme, denetim hızı (Hz)
   const TARAK = .5, YER = .13;    // yayın tele değdiği yerin etkisi
 
@@ -34,8 +34,6 @@
     }
     return y;
   }
-  /** Kaynağın h. doğuşkanının (c Hz) genliği: testere dişi × yay yeri tarağı × iki kutuplu yumuşama. */
-  const kaynak = (h, c) => Math.sqrt(1 + TARAK * TARAK - 2 * TARAK * Math.cos(2 * Math.PI * h * YER)) / h / (1 + (c / 4380) ** 2);
 
   /** Notalardan denetim eğrileri. notalar: [{ t, d, hz, bag }] (sn, Hz; bag = yay değişmeden bağlı). */
   function denetim(notalar, sure, o) {
@@ -74,7 +72,7 @@
     const gs = Array.from(guc).filter(x => x > 0).sort((a, b) => a - b), ref = gs[Math.floor(gs.length * .85)] || 1; let en = 0;
     for (let t = 0; t < T; t++) { const h = v[t] ? Math.max(.3, Math.min(1, .42 + .58 * Math.pow(guc[t] / ref, .6))) : 0; en += (h - en) * (h > en ? .22 : .16); e[t] = en; if (v[t] && (t === 0 || !v[t - 1])) y.push(t * adim); }
     for (let j = 0; j < n; j++) { const x = j / KH / adim, a = Math.min(T - 1, Math.floor(x)), b = Math.min(T - 1, a + 1), q = Math.min(1, x - a), at = Math.abs(m[b] - m[a]) > .12 ? (q < .5 ? 0 : 1) : q; f[j] = Math.pow(2, m[a] * (1 - at) + m[b] * at) * (oran || 1); k[j] = x < T ? (e[a] * (1 - q) + e[b] * q) * .92 : 0; }
-    return { f, k, yay: y };
+    return { f, k, yay: y, nagme: true };
   }
 
   /** Kudüm: "düm" (kalın) ve "tek" (ince) vuruşları. */
@@ -83,9 +81,16 @@
     ses.d = yap(150, 92, 7.5, 1.3, .7); ses.t = yap(262, 205, 13, 1.6, .4); for (const v of vur) { const s = ses[v.tur], a = Math.round(v.t * SR), g = tepe * v.g * (v.tur === 'd' ? .5 : .33); for (let i = 0; i < s.length; i++) if (a + i >= 0 && a + i < y.length) y[a + i] += s[i] * g; }
   }
 
-  /** Asıl sentez. d: denetim. o: { kazanc: Hz→genlik (öğrenilmiş tını), gurultu, teller: [Hz], yanki: 0..1, tohum }. → { L, R, sr } */
-  function cal(d, o, ilerle) {
-    o = Object.assign({ gurultu: 1, teller: [], yanki: .22, tohum: 9, dem: 0, vuruslar: null }, o); const n = Math.floor(d.f.length * SR / KH), x = new Float32Array(n), r = rast(o.tohum), hop = SR / KH;
+  /** Gerçek kayıttan: nota sesleri ve istenirse dem teli kayıttaki rebapla. */
+  function kayittan(d, o, ilerle) {
+    const y = Ornek.cal(d, o.banka, { tohum: o.tohum, dogal: d.nagme ? .35 : 1 }, ilerle); if (!o.dem) return y;
+    const N = d.k.length, k = new Float32Array(N), f = new Float32Array(N).fill(o.dem), yay = []; let a = d.k.findIndex(v => v > .05), b = N - 1; while (b > 0 && d.k[b] < .05) b--; a = Math.max(0, a); for (let j = a; j < b; j++) { const p = (j - a) % 760; if (!p) yay.push(j / KH); k[j] = .3 * Math.min(1, (j - a) / 120, (b - j) / 90) * (1 - .25 * Math.max(0, 1 - Math.min(p, 760 - p) / 10)); }
+    const z = Ornek.cal({ f, k, yay }, o.banka, { tohum: 31 }); for (let i = 0; i < y.length; i++) y[i] += z[i]; return y;
+  }
+
+  /** Kayıt yoksa: kodla üretilen ses. */
+  function sentez(d, o, ilerle) {
+    const n = Math.floor(d.f.length * SR / KH), x = new Float32Array(n), r = rast(o.tohum), hop = SR / KH;
     const ince = new Float32Array(d.f.length), genis = new Float32Array(d.f.length); { let a = 0, b = 0, c = 0; for (let i = 0; i < ince.length; i++) { a += (r() - .5 - a) * .22; b += (r() - .5 - b) * .035; c += (r() - .5 - c) * .07; ince[i] = a * 9 + b * 22; genis[i] = c * .62; } }
     const vurma = new Float32Array(d.f.length); for (const t of d.yay) { const i = Math.round(t * KH); for (let j = 0; j < 16; j++) if (i + j < vurma.length && i + j >= 0) vurma[i + j] = Math.max(vurma[i + j], Math.exp(-j / 4.5)); }
     let fz = 0, y1 = 0, y2 = 0, h1 = 0, h2 = 0, h3 = 0, sars = 0; const beta = YER;
@@ -105,7 +110,12 @@
       const bas = d.k.findIndex(v => v > .05) * hop, r2 = rast(21); let son = d.k.length - 1; while (son > 0 && d.k[son] < .05) son--; son *= hop; let q = 0, z = 0, g1 = 0, g2 = 0, sal = 0; const dt = o.dem / SR;
       for (let i = Math.max(0, bas); i < Math.min(n, son); i++) { q += dt * (1 + sal * .0009); if (q >= 1) { q -= 1; sal += (r2() - .5 - sal) * .2; } let p2 = q + beta; if (p2 >= 1) p2 -= 1; const s = saw(q, dt) - TARAK * saw(p2, dt); g1 += .3 * (s - g1); g2 += .3 * (g1 - g2); z = Math.min(1, (i - bas) / (SR * .7), (son - i) / (SR * .5)); x[i] += z * .17 * (1 + .18 * Math.sin(i / SR * 1.7)) * (g2 + .1 * (r2() - .5)); }
     }
-    let y = evrisim(x, suzgec(o.kazanc || govdeKazanc, 1024)); y = y.subarray(0, n); if (ilerle) ilerle(.75);
+    return evrisim(x, suzgec(govdeKazanc, 1024)).subarray(0, n);
+  }
+
+  /** Denetim → ses. o: { banka: gerçek rebap sesleri (Ornek), teller: [Hz], yanki: 0..1, dem: Hz, vuruslar, tohum }. → { L, R, sr } */
+  function cal(d, o, ilerle) {
+    o = Object.assign({ banka: null, gurultu: 1, teller: [], yanki: .22, tohum: 9, dem: 0, vuruslar: null }, o); const n = Math.floor(d.f.length * SR / KH), y = o.banka ? kayittan(d, o, ilerle) : sentez(d, o, ilerle); if (ilerle) ilerle(.75);
     // boş tellerin kendiliğinden titreşmesi
     if (o.teller.length) { const ek = new Float32Array(n); for (const f of o.teller) { const D = SR / f - .5, a = Math.floor(D), q = D - a, L = a + 2, b = new Float32Array(L); let i0 = 0, lp = 0; const g = Math.pow(10, -3 / (f * 1.5)); for (let i = 0; i < n; i++) { let j = i0 - a; if (j < 0) j += L; let j2 = j - 1; if (j2 < 0) j2 += L; const v = b[j] * (1 - q) + b[j2] * q; lp = .5 * v + .5 * lp; b[i0] = y[i] * .016 + g * (v * .55 + lp * .45); ek[i] += v; if (++i0 >= L) i0 = 0; } } for (let i = 0; i < n; i++) y[i] += ek[i] * .55; }
     let tepe = 0; for (let i = 0; i < n; i++) { const v = Math.abs(y[i]); if (v > tepe) tepe = v; } if (o.vuruslar && o.vuruslar.length) { kudumEkle(y, o.vuruslar, tepe || .3); tepe = 0; for (let i = 0; i < n; i++) { const v = Math.abs(y[i]); if (v > tepe) tepe = v; } } const nk = tepe ? .62 / tepe : 1;
@@ -128,24 +138,6 @@
     const o = new Int16Array(b, 44); for (let i = 0; i < n; i++) { o[i * c] = Math.max(-1, Math.min(1, L[i])) * 32767; if (R) o[i * c + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; } return b;
   }
 
-  /** Bir rebap kaydından tını öğrenir: doğuşkanların genliğini kaynağın bilinen genliğine bölerek gövde eğrisini çıkarır. */
-  function ogren(x, sr, f0, adim) {
-    const W = 4096, fft = new Ezgi.FFT(W), w = Ezgi.hann(W), re = new Float64Array(W), im = new Float64Array(W), NB = 60, f1 = 90, bant = f => 12 * Math.log2(f / f1) * NB / 78, kut = Array.from({ length: NB }, () => []); let kul = 0; const gur = [];
-    for (let t = 6; t < f0.length - 6; t += 3) {
-      const f = f0[t]; if (!(f > 80)) continue; let ok = true; for (let j = -5; j <= 5; j++) if (!(f0[t + j] > 0) || Math.abs(1200 * Math.log2(f0[t + j] / f)) > 35) { ok = false; break; } if (!ok) continue;
-      const a = Math.round(t * adim * sr) - W / 2; if (a < 0 || a + W > x.length) continue; im.fill(0); for (let i = 0; i < W; i++) re[i] = x[a + i] * w[i]; fft.ileri(re, im);
-      const olc = [], ara = []; for (let h = 1; h * f < Math.min(sr / 2 - 200, 7000) && h <= 40; h++) { const g = (c) => { let m = 0; const k = c * W / sr; for (let q = Math.max(1, Math.floor(k - 2)); q <= Math.ceil(k + 2); q++) { const e = re[q] * re[q] + im[q] * im[q]; if (e > m) m = e; } return Math.sqrt(m); }; olc.push([h * f, g(h * f), h]); if (h > 2) ara.push(g((h + .5) * f)); }
-      let e = 0; for (const o of olc) e += o[1] * o[1]; e = Math.sqrt(e); if (e < 1e-4) continue; kul++;
-      for (const [c, m, h] of olc) { const b = Math.round(bant(c)); if (b < 0 || b >= NB) continue; kut[b].push(20 * Math.log10(m / e / kaynak(h, c) + 1e-6)); }
-      let s1 = 0, s2 = 0; for (const o of olc) if (o[2] > 2) s1 += o[1]; for (const m of ara) s2 += m; if (s1) gur.push(s2 / s1);
-    }
-    if (kul < 25) return null; const e = kut.map(b => { if (b.length < 3) return NaN; b.sort((p, q) => p - q); return b[b.length >> 1]; }); let ilk = e.findIndex(v => !isNaN(v)); for (let i = 0; i < NB; i++) if (isNaN(e[i])) { let a = i - 1, b = i + 1; while (b < NB && isNaN(e[b])) b++; e[i] = a < 0 ? e[ilk] - (ilk - i) * 1.5 : b >= NB ? e[a] - 1.2 : e[a] + (e[b] - e[a]) / (b - a); }
-    const y = e.map((v, i) => (e[Math.max(0, i - 1)] + 2 * v + e[Math.min(NB - 1, i + 1)]) / 4), mx = Math.max(...y); gur.sort((a, b) => a - b);
-    return { egri: y.map(v => +(Math.max(-46, v - mx)).toFixed(1)), gurultu: +Math.max(.4, Math.min(2.4, (gur[gur.length >> 1] || .1) / .1)).toFixed(2), kare: kul };
-  }
-  /** Öğrenilmiş eğriyi kazanç işlevine çevirir. */
-  function tiniKazanc(t) { const NB = t.egri.length, f1 = 90; return f => { const b = 12 * Math.log2(Math.max(30, f) / f1) * NB / 78; const i = Math.max(0, Math.min(NB - 1.001, b)), a = Math.floor(i); let d = t.egri[a] + (t.egri[a + 1] - t.egri[a]) * (i - a); if (b > NB - 1) d -= (b - NB + 1) * 1.6; if (b < 0) d += b * 1.5; return Math.pow(10, d / 20); }; }
-
-  const Rebap = { denetim, nagme, cal, wav, ogren, tiniKazanc, govdeKazanc, SR, KH };
+  const Rebap = { denetim, nagme, cal, wav, SR, KH };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rebap; kok.Rebap = Rebap;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
