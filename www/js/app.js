@@ -65,7 +65,7 @@
   U.EKRAN.eserler = async () => {
     const l = (await Depo.hepsi()).sort((a, b) => b.tarih - a.tarih); if (U.ekran !== 'eserler') return;
     app.innerHTML = `<header class="bas"><h1>Rebabî</h1><button class="ik" data-is="ayarlar" aria-label="Ayarlar">${ik('cark')}</button></header>
-      <section class="giris"><p>${l.length ? '' : 'Bir ilâhî ya da şarkı seç. Notasını, makamını ve kararını çıkarır, sana rebap sesiyle çalar.'}</p><div class="ikili"><button class="b ana" data-is="dosyaSec">${ik('dosya')}Şarkı seç</button><button class="b" data-is="kayitAc">${ik('mik')}Sesi kaydet</button></div></section>
+      <section class="giris"><p>${l.length ? '' : 'Bir ilâhî ya da şarkı seç. Notasını, makamını ve kararını çıkarır, sana rebap sesiyle çalar.'}</p><div class="ikili"><button class="b ana" data-is="dosyaSec">${ik('dosya')}Şarkı seç</button><button class="b" data-is="kayitAc">${ik('mik')}Sesi kaydet</button><button class="b" data-is="yazAc" style="grid-column:1/-1">${ik('kalem')}Yazarak ekle: nota ya da güfte</button></div></section>
       ${l.length ? `<ul class="eserler">${l.map(e => `<li><button data-is="eserAc" data-id="${e.id}"><b>${k(e.ad)}</b><span>${e.c && !e.c.bos ? k(M.by[e.c.makam].ad) + ', ' : ''}${dk(e.sure)}</span><svg class="t" viewBox="0 0 104 44" preserveAspectRatio="none" aria-hidden="true">${e.iz ? demet(e.iz) : ''}</svg></button></li>`).join('')}</ul>` : tanit()}
       ${Depo.kalici ? '' : '<p class="not">Bu tarayıcı kalıcı kayda izin vermiyor. Uygulamayı kapatınca eserler silinir.</p>'}`;
   };
@@ -87,12 +87,12 @@
     const a = await new Promise((ok, red) => { const p = c.decodeAudioData(buf, ok, red); if (p && p.catch) p.catch(red); }); return a;
   };
   const MP3 = b => /mpeg|mp3/i.test(b.type) || /\.mp3$/i.test(b.name || '');
-  const ENUZUN = 12 * 60;
+  const ENUZUN = 10 * 60, ENACIK = 25 * 60;
   U.coz = async (blob, ad, sec) => {
     U.isiKes(); U.cozNo = (U.cozNo || 0) + 1; const no = U.cozNo; U.git('coz', { ad }); const asama = (t, p) => { if (U.cozNo !== no || U.ekran !== 'coz') return; const e = $('.coz .p'), y = $('.coz .dolu'); if (e) e.textContent = t; if (y) y.style.strokeDashoffset = 340 * (1 - p); };
     try {
       asama('Ses dosyası açılıyor', .02); const sure = await sureOku(blob); let bas = 0, son = 0, parca = blob;
-      if (sure > ENUZUN && !sec) { U.git('eserler'); return uzunSor(blob, ad, sure); }
+      if (sure > ENACIK && !MP3(blob)) throw new Error('uzundosya'); if (sure > ENUZUN && !sec) { U.git('eserler'); return uzunSor(blob, ad, sure); }
       if (sec) { bas = sec.bas; son = Math.min(sure, bas + ENUZUN); if (MP3(blob)) { const h = blob.size / sure; parca = blob.slice(Math.floor(h * bas), Math.ceil(h * son), blob.type); } }
       let a; try { a = await U.sesOku(parca, 16000); } catch (e) { throw new Error('acilamadi'); }
       if (U.cozNo !== no) return; let L = a.getChannelData(0), R = a.numberOfChannels > 1 ? a.getChannelData(1) : null; if (sec && parca === blob) { const p = Math.floor(bas * a.sampleRate), q = Math.floor(son * a.sampleRate); L = L.slice(p, q); R = R && R.slice(p, q); } else { L = L.slice(); R = R && R.slice(); }
@@ -104,10 +104,10 @@
       if (U.cozNo !== no) return; U.eser = es; U.kayitBlob = sesli; U.git('eser'); if (sesYok) U.bildir('Yer kalmadığı için ses dosyası saklanamadı. Notalar kaydedildi.', 5);
     } catch (h) {
       if (h.message === 'iptal' || U.cozNo !== no) return; console.error(h); U.git('eserler');
-      U.ac(U.bas2('Bu ses çözülemedi') + `<p>${{ acilamadi: 'Telefon bu dosya türünü açamadı. MP3, M4A ya da WAV olarak dene.', sessiz: 'Dosyada duyulur bir ses yok.', kisa: 'Kayıt çok kısa. En az birkaç saniyelik ezgi gerekli.', ezgiyok: 'Belirgin bir ezgi bulunamadı. Sesin daha açık duyulduğu bir kayıt dene.' }[h.message] || 'Beklenmeyen bir hata oldu. Daha kısa bir bölümle yeniden dene.'}</p><p><button class="b ana tam" data-is="dosyaSec">Başka dosya seç</button></p>`);
+      U.ac(U.bas2('Bu ses çözülemedi') + `<p>${{ acilamadi: 'Telefon bu dosya türünü açamadı. MP3, M4A ya da WAV olarak dene.', sessiz: 'Dosyada duyulur bir ses yok.', uzundosya: 'Bu dosya 25 dakikadan uzun. MP3 ise istediğin bölümü seçebilirsin; bu türde önce kısaltman gerekir.', kisa: 'Kayıt çok kısa. En az birkaç saniyelik ezgi gerekli.', ezgiyok: 'Belirgin bir ezgi bulunamadı. Sesin daha açık duyulduğu bir kayıt dene.' }[h.message] || 'Beklenmeyen bir hata oldu. Daha kısa bir bölümle yeniden dene.'}</p><p><button class="b ana tam" data-is="dosyaSec">Başka dosya seç</button></p>`);
     }
   };
-  const uzunSor = (blob, ad, sure) => { U.uzun = { blob, ad, sure }; const m = Math.max(0, Math.floor(sure - ENUZUN)); U.ac(U.bas2('Kayıt uzun') + `<p>${k(ad)} ${dk(sure)} sürüyor. Bir seferde 12 dakika çözülür. Nereden başlasın?</p><div class="buyuk" id="uzy">0:00</div><input type="range" id="uzb" min="0" max="${m}" step="5" value="0" aria-label="Başlangıç"><p><button class="b ana tam" data-is="uzunCoz">Bu bölümü çöz</button></p>`); $('#uzb').oninput = e => { $('#uzy').textContent = dk(+e.target.value); e.target.style.setProperty('--d', e.target.value / m * 100 + '%'); }; };
+  const uzunSor = (blob, ad, sure) => { U.uzun = { blob, ad, sure }; const m = Math.max(0, Math.floor(sure - ENUZUN)); U.ac(U.bas2('Kayıt uzun') + `<p>${k(ad)} ${dk(sure)} sürüyor. Bir seferde 10 dakika çözülür. Nereden başlasın?</p><div class="buyuk" id="uzy">0:00</div><input type="range" id="uzb" min="0" max="${m}" step="5" value="0" aria-label="Başlangıç"><p><button class="b ana tam" data-is="uzunCoz">Bu bölümü çöz</button></p>`); $('#uzb').oninput = e => { $('#uzy').textContent = dk(+e.target.value); e.target.style.setProperty('--d', e.target.value / m * 100 + '%'); }; };
   U.IS.uzunCoz = () => { const u = U.uzun; U.coz(u.blob, u.ad, { bas: +$('#uzb').value }); };
   U.izYap = e => { const n = e.c.notalar.filter(x => !x.carpma), m = n.length > 90 ? n.filter((_, i) => i % Math.ceil(n.length / 90) === 0) : n; e.iz = U.telYolu(m.map(x => ({ t: x.t, d: x.d, y: e.c.merdiven[x.i].koma })), 104, 44, 5); };
   U.EKRAN.coz = () => { const d = 'M0 45C40 45 40 20 80 20S130 62 170 62 220 30 260 30 300 45 340 45'; app.innerHTML = `<section class="coz"><h1 class="ad">${k(U.veri.ad)}</h1><svg class="t" viewBox="0 0 340 90" aria-hidden="true"><path class="g" d="${d}" style="stroke-width:1"/><path class="a dolu" pathLength="340" stroke-dasharray="340" style="stroke-dashoffset:340;stroke:var(--surh);stroke-width:2.500;transition:stroke-dashoffset .25s" d="${d}"/></svg><p class="p" role="status">Ses dosyası açılıyor</p><p><button class="b" data-is="cozIptal">Vazgeç</button></p></section>`; };
@@ -130,7 +130,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b && !b.disabled) { const f = U.IS[b.dataset.is]; if (f) f(b, e); return; } if (e.target === kagit) U.kapat(); });
   kagit.addEventListener('close', () => { U.kagitKapandi && U.kagitKapandi(); U.kagitKapandi = null; });
   document.addEventListener('input', e => { if (e.target.type === 'range') { const r = e.target; r.style.setProperty('--d', (r.value - r.min) / (r.max - r.min || 1) * 100 + '%'); } });
-  g.geri = () => { if (kagit.open) { U.kapat(); return true; } if (U.ekran === 'eser') { if (U.donguSec) { U.IS.dongu(); return true; } U.git('eserler'); return true; } if (U.ekran === 'coz') { U.IS.cozIptal(); return true; } if (U.ekran === 'kayit') { U.IS.kayitSil(); return true; } if (U.ekran === 'makam') { U.git('makamlar'); return true; } if (U.ekran !== 'eserler') { U.git('eserler'); return true; } return false; };
+  g.geri = () => { if (kagit.open) { U.kapat(); return true; } if (U.ekran === 'eser') { if (U.donguSec) { U.IS.dongu(); return true; } U.git('eserler'); return true; } if (U.ekran === 'coz') { U.IS.cozIptal(); return true; } if (U.ekran === 'kayit') { U.IS.kayitSil(); return true; } if (U.ekran === 'makam') { U.git('makamlar'); return true; } if (U.ekran === 'yaz') { U.git('eserler'); return true; } if (U.ekran !== 'eserler') { U.git('eserler'); return true; } return false; };
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { U.tema(); if (U.ekran === 'eser') U.ciz(); });
   addEventListener('unhandledrejection', e => console.error(e.reason));
   U.basla = () => { U.tema(); U.git('eserler'); if (g.Android && g.Android.hazir) g.Android.hazir(); else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); };

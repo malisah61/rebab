@@ -169,6 +169,14 @@
   ].map(u => ({ id: u[0], ad: u[1], n: u[2], p: u[3], bol: u[4], darp: u[5].split(' ').filter(Boolean).map(x => [+x.slice(1), x[0]]) }));
   const usulBul = id => USUL.find(u => u.id === id) || USUL[2];
 
+  /** Usulün düm-tek vuruşlarının eserdeki zamanları: [{ t, tur, g }] */
+  function vuruslar(c) {
+    const u = usulBul(c.usul); if (!u.n || !c.notalar.length) return []; const br = c.ceyrek * 4 / u.p, N = u.n * br, kalip = u.darp.length ? u.darp : u.bol.map((x, i) => [x, i ? 't' : 'd']), iz = c.izgara || [], L = iz.length, z = b => { if (L < 3) return .15 + b * c.birim; if (b <= 0) return iz[0] + b * c.birim; if (b >= L - 1) return iz[L - 1] + (b - L + 1) * c.birim; const a = Math.floor(b); return iz[a] + (iz[a + 1] - iz[a]) * (b - a); };
+    const ilk = c.notalar[0], sonN = c.notalar[c.notalar.length - 1], m = c.baslar.slice().sort((a, b) => a - b), o = []; let b = m[0]; while (b > ilk.b) b -= N; const son = sonN.b + Math.max(1, sonN.u); let g = 0;
+    while (b < son && g++ < 5000) { const k = m.find(x => x > b + .5 && x < b + N - .5), e = k === undefined ? b + N : k; let p = b; for (const [s, t] of kalip) { if (p >= e - .1 || p >= son) break; if (p >= ilk.b - .1) o.push({ t: z(p), tur: t, g: p === b ? 1 : .8 }); p += s * br; } b = e; }
+    return o;
+  }
+
   /** Ölçü uzunluğu ve başı: uzun notaların ve vuruşların hangi aralıkla yinelendiğine bakar. b,u: birim cinsinden; ceyrek: bir çeyrekteki birim. */
   function olcuTahmin(notalar, vurus, iz, adim, ceyrek) {
     const n = iz.length; if (n < 24 || !notalar.length) return { usul: 'sofyan', bas: 0, guven: 0 };
@@ -185,6 +193,6 @@
     return { usul: ad[0] === 'sofyan' ? 'duyek' : ad[0], bas: eb, guven: en, ceyrek };
   }
 
-  const Nota = { seyrelt, carpmalar, USUL, usulBul, olcuTahmin, kaymaBul, bol, ayarla, birimBul, izgara, oturt, VARS };
+  const Nota = { vuruslar, seyrelt, carpmalar, USUL, usulBul, olcuTahmin, kaymaBul, bol, ayarla, birimBul, izgara, oturt, VARS };
   if (typeof module !== 'undefined' && module.exports) module.exports = Nota; kok.Nota = Nota;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

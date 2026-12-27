@@ -77,9 +77,15 @@
     return { f, k, yay: y };
   }
 
+  /** Kudüm: "düm" (kalın) ve "tek" (ince) vuruşları. */
+  function kudumEkle(y, vur, tepe) {
+    const ses = {}, r = rast(3), yap = (f0, f1, son, gur, L) => { const n = Math.floor(SR * L), s = new Float32Array(n); let fz = 0, lp = 0; for (let i = 0; i < n; i++) { const t = i / SR; fz += 2 * Math.PI * (f1 + (f0 - f1) * Math.exp(-t * 28)) / SR; lp += .22 * ((r() * 2 - 1) - lp); s[i] = (Math.sin(fz) + .38 * Math.sin(fz * 1.59 + .4) * Math.exp(-t * 9) + .2 * Math.sin(fz * 2.14) * Math.exp(-t * 14)) * Math.exp(-t * son) * Math.min(1, i / 40) + lp * gur * Math.exp(-t * 55); } return s; };
+    ses.d = yap(150, 92, 7.5, 1.3, .7); ses.t = yap(262, 205, 13, 1.6, .4); for (const v of vur) { const s = ses[v.tur], a = Math.round(v.t * SR), g = tepe * v.g * (v.tur === 'd' ? .5 : .33); for (let i = 0; i < s.length; i++) if (a + i >= 0 && a + i < y.length) y[a + i] += s[i] * g; }
+  }
+
   /** Asıl sentez. d: denetim. o: { kazanc: Hz→genlik (öğrenilmiş tını), gurultu, teller: [Hz], yanki: 0..1, tohum }. → { L, R, sr } */
   function cal(d, o, ilerle) {
-    o = Object.assign({ gurultu: 1, teller: [], yanki: .22, tohum: 9 }, o); const n = Math.floor(d.f.length * SR / KH), x = new Float32Array(n), r = rast(o.tohum), hop = SR / KH;
+    o = Object.assign({ gurultu: 1, teller: [], yanki: .22, tohum: 9, dem: 0, vuruslar: null }, o); const n = Math.floor(d.f.length * SR / KH), x = new Float32Array(n), r = rast(o.tohum), hop = SR / KH;
     const ince = new Float32Array(d.f.length), genis = new Float32Array(d.f.length); { let a = 0, b = 0, c = 0; for (let i = 0; i < ince.length; i++) { a += (r() - .5 - a) * .22; b += (r() - .5 - b) * .035; c += (r() - .5 - c) * .07; ince[i] = a * 9 + b * 22; genis[i] = c * .62; } }
     const vurma = new Float32Array(d.f.length); for (const t of d.yay) { const i = Math.round(t * KH); for (let j = 0; j < 16; j++) if (i + j < vurma.length && i + j >= 0) vurma[i + j] = Math.max(vurma[i + j], Math.exp(-j / 4.5)); }
     let fz = 0, y1 = 0, y2 = 0, h1 = 0, h2 = 0, h3 = 0, sars = 0; const beta = YER;
@@ -95,10 +101,14 @@
       x[i] = ku * (1 + genis[a]) * (y2 * (1 - .35 * vu) + o.gurultu * gn * (.62 * dar * (1.25 - .5 * ku) + .9 * vu * dar));
       if (ilerle && (i & 0x3ffff) === 0) ilerle(.6 * i / n);
     }
+    if (o.dem) {   // dem teli: karar sesini kesintisiz, hafifçe tutan ikinci tel
+      const bas = d.k.findIndex(v => v > .05) * hop, r2 = rast(21); let son = d.k.length - 1; while (son > 0 && d.k[son] < .05) son--; son *= hop; let q = 0, z = 0, g1 = 0, g2 = 0, sal = 0; const dt = o.dem / SR;
+      for (let i = Math.max(0, bas); i < Math.min(n, son); i++) { q += dt * (1 + sal * .0009); if (q >= 1) { q -= 1; sal += (r2() - .5 - sal) * .2; } let p2 = q + beta; if (p2 >= 1) p2 -= 1; const s = saw(q, dt) - TARAK * saw(p2, dt); g1 += .3 * (s - g1); g2 += .3 * (g1 - g2); z = Math.min(1, (i - bas) / (SR * .7), (son - i) / (SR * .5)); x[i] += z * .17 * (1 + .18 * Math.sin(i / SR * 1.7)) * (g2 + .1 * (r2() - .5)); }
+    }
     let y = evrisim(x, suzgec(o.kazanc || govdeKazanc, 1024)); y = y.subarray(0, n); if (ilerle) ilerle(.75);
     // boş tellerin kendiliğinden titreşmesi
     if (o.teller.length) { const ek = new Float32Array(n); for (const f of o.teller) { const D = SR / f - .5, a = Math.floor(D), q = D - a, L = a + 2, b = new Float32Array(L); let i0 = 0, lp = 0; const g = Math.pow(10, -3 / (f * 1.5)); for (let i = 0; i < n; i++) { let j = i0 - a; if (j < 0) j += L; let j2 = j - 1; if (j2 < 0) j2 += L; const v = b[j] * (1 - q) + b[j2] * q; lp = .5 * v + .5 * lp; b[i0] = y[i] * .016 + g * (v * .55 + lp * .45); ek[i] += v; if (++i0 >= L) i0 = 0; } } for (let i = 0; i < n; i++) y[i] += ek[i] * .55; }
-    let tepe = 0; for (let i = 0; i < n; i++) { const v = Math.abs(y[i]); if (v > tepe) tepe = v; } const nk = tepe ? .62 / tepe : 1;
+    let tepe = 0; for (let i = 0; i < n; i++) { const v = Math.abs(y[i]); if (v > tepe) tepe = v; } if (o.vuruslar && o.vuruslar.length) { kudumEkle(y, o.vuruslar, tepe || .3); tepe = 0; for (let i = 0; i < n; i++) { const v = Math.abs(y[i]); if (v > tepe) tepe = v; } } const nk = tepe ? .62 / tepe : 1;
     const L = new Float32Array(n), R = new Float32Array(n), yk = o.yanki;
     if (yk > 0) {   // dergâh yankısı: 8 hatlı geri beslemeli ağ
       const B = [1031, 1277, 1511, 1801, 2089, 2333, 2689, 2999].map(v => new Float32Array(v)), ix = new Int32Array(8), lp = new Float64Array(8), g = B.map(b => Math.pow(10, -3 * b.length / SR / 1.9)), o8 = new Float64Array(8), on = new Float32Array(720); let oi = 0;

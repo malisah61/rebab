@@ -12,7 +12,7 @@ body{margin:0;background:var(--kagit);color:var(--murekkep);font:17px/1.45 "Reba
 h1,h2,h3,p,dl,dd,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 h1,h2,.bs{font-family:"Rebabi Baslik","Rebabi Metin",serif;font-weight:400;line-height:1.15}
 h1{font-size:34px}h2{font-size:25px}h3{font-size:16px;font-weight:700}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
 button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--cini);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -75,3 +75,6 @@ dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-heig
 #bildirim{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,16px);max-width:88vw;width:max-content;background:var(--murekkep);color:var(--kagit);padding:11px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:9}#bildirim.on{opacity:1;transform:translate(-50%,0)}.eserde #bildirim{bottom:calc(272px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(min-width:640px){.yaprak,.kunye,.ibre,.tanit,.eserler{margin-inline:0;border-inline:1px solid var(--cizgi)}dialog{margin:auto;border-radius:14px}}
+.yz{display:block;resize:vertical;line-height:1.5;font-size:18px}.tusl{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 12px}.tusl button{min-height:46px;text-align:center;border:1.5px solid var(--cizgi);border-radius:8px;background:var(--yaprak);font-weight:700;font-size:16px}.tusl button:active{background:var(--acikcini)}
+.yaz3{display:grid;grid-template-columns:1.5fr 1.4fr .8fr;gap:8px}.yaz3 label{font-size:15px;color:var(--soluk)}.yaz3 select{display:block;width:100%;min-height:48px;margin-top:3px;padding:6px 8px;border:1.5px solid var(--cizgi);border-radius:8px;background:var(--yaprak);color:var(--murekkep);font-size:16px;font-weight:700}
+.kita{padding:18px 6px 4px;font-size:18px}.kita p+p{margin-top:14px}
