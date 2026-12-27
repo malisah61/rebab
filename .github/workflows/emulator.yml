@@ -1,6 +1,6 @@
 name: Emülatör denemesi
 on: { push: { branches: [deneme-emulator] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   dene:
     runs-on: ubuntu-latest
@@ -26,6 +26,12 @@ jobs:
             adb shell am start -W -n com.sahinapps.rebabi/.MainActivity
             python3 deneme/gez.py | tee cikti/gezi.txt
             adb logcat -d > cikti/logcat.txt
+            python3 -c "import cryptography" || sudo apt-get install -y python3-cryptography
+            python3 deneme/imza.py rebabi.apk ozel.apk android/kisisel.keystore android www/ses/rebap.bin deneme/ozel.js | tee cikti/imza.txt
+            $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs -v ozel.apk > cikti/apksigner.txt 2>&1 || true
+            adb install -r ozel.apk > cikti/kurulum.txt 2>&1 || true
+            python3 deneme/gez2.py | tee cikti/gezi2.txt
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: cikti, path: cikti, retention-days: 1 }
+        run: |
+          cd cikti && git init -q -b deneme-cikti && git add -A && git -c user.name=rebabi -c user.email=actions@github.com commit -qm cikti
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" deneme-cikti
